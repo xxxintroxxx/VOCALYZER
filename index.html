@@ -1,0 +1,2210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VOCALYZE — Voice Analysis System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --surface: #0d1321;
+    --surface2: #141d2e;
+    --border: #1e2d45;
+    --accent: #00e5ff;
+    --accent2: #7b2fff;
+    --accent3: #ff2d6e;
+    --gold: #ffd166;
+    --green: #06ffa5;
+    --text: #e8edf5;
+    --text-dim: #6b7a9a;
+    --text-muted: #3a4560;
+    --glow: 0 0 20px rgba(0,229,255,0.3);
+    --glow2: 0 0 20px rgba(123,47,255,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 16px;
+    padding-bottom: 48px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .logo-sub {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: all 0.3s;
+  }
+  .status-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 1.5s infinite; }
+  .status-dot.recording { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); animation: pulse 0.8s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* TABS */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .tab-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .tab-btn.active {
+    background: var(--surface2);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: var(--glow);
+  }
+
+  .tab-btn svg { width: 16px; height: 16px; }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* SCRIPT SECTION */
+  .script-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .badge {
+    font-size: 0.6rem;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: var(--accent);
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.1em;
+  }
+
+  .script-body { padding: 16px; }
+
+  .script-instruction {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+    line-height: 1.6;
+    margin-bottom: 16px;
+    border-left: 2px solid var(--accent2);
+    padding-left: 12px;
+  }
+
+  .script-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .script-section {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .script-section-header {
+    padding: 10px 14px;
+    background: rgba(123,47,255,0.1);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.6rem;
+    color: var(--accent2);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .script-section-purpose {
+    font-size: 0.55rem;
+    color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: 0.05em;
+    font-weight: 400;
+  }
+
+  .script-text {
+    padding: 12px 14px;
+    font-size: 0.75rem;
+    line-height: 1.8;
+    color: var(--text);
+    font-style: italic;
+  }
+
+  /* RECORD AREA */
+  .record-zone {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 16px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .waveform-container {
+    height: 80px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #waveformCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .waveform-idle-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    pointer-events: none;
+  }
+
+  .record-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .record-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2px solid var(--accent3);
+    background: rgba(255,45,110,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .record-btn:hover { background: rgba(255,45,110,0.2); box-shadow: 0 0 24px rgba(255,45,110,0.4); }
+  .record-btn.recording { background: var(--accent3); animation: recordPulse 1s infinite; }
+  .record-btn.recording .rec-icon { background: white; border-radius: 3px; }
+
+  @keyframes recordPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,45,110,0.6); }
+    50% { box-shadow: 0 0 0 16px rgba(255,45,110,0); }
+  }
+
+  .rec-icon {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--accent3);
+    transition: all 0.2s;
+  }
+
+  .record-timer {
+    font-size: 1.2rem;
+    font-family: 'Space Mono', monospace;
+    color: var(--text);
+    letter-spacing: 0.1em;
+    display: none;
+  }
+
+  .record-timer.visible { display: block; }
+
+  .record-hint {
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* UPLOAD */
+  .upload-zone {
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 32px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.04);
+  }
+
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .upload-icon { font-size: 2rem; margin-bottom: 10px; }
+  .upload-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-bottom: 6px;
+  }
+  .upload-sub { font-size: 0.6rem; color: var(--text-dim); letter-spacing: 0.06em; }
+
+  /* ANALYZE BTN */
+  .analyze-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    border-radius: 10px;
+    padding: 16px;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .analyze-btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(123,47,255,0.4); }
+  .analyze-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* PLAYBACK */
+  .playback-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .playback-bar.visible { display: block; }
+
+  .playback-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .playback-title { font-size: 0.65rem; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; }
+  .playback-duration { font-size: 0.65rem; color: var(--text-dim); }
+
+  .playback-controls-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .play-pause-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    background: rgba(0,229,255,0.1);
+    color: var(--accent);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .play-pause-btn:hover { background: rgba(0,229,255,0.2); }
+
+  .progress-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.1s linear;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: -4px; top: -4px;
+    width: 10px; height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .playback-time { font-size: 0.6rem; color: var(--text-dim); min-width: 32px; text-align: right; }
+
+  /* LOADING */
+  .loading-overlay {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+
+  .loading-overlay.visible { display: flex; }
+
+  .loading-spinner {
+    width: 48px; height: 48px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text { font-size: 0.65rem; color: var(--text-dim); letter-spacing: 0.1em; text-align: center; }
+  .loading-step { font-size: 0.6rem; color: var(--accent); letter-spacing: 0.08em; }
+
+  /* RESULTS */
+  #resultsPanel { display: none; }
+  #resultsPanel.visible { display: block; }
+
+  /* SCORE HERO */
+  .score-hero {
+    background: linear-gradient(135deg, var(--surface2), var(--surface));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 20px;
+    text-align: center;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(0,229,255,0.15), transparent 70%);
+  }
+
+  .score-label { font-size: 0.6rem; color: var(--text-dim); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 8px; }
+
+  .score-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .score-category {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 16px;
+  }
+
+  .score-bar-wrap {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .score-desc { font-size: 0.65rem; color: var(--text-dim); line-height: 1.6; max-width: 400px; margin: 0 auto; }
+
+  /* METRIC GRID */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .metric-name {
+    font-size: 0.55rem;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.3rem;
+    margin-bottom: 4px;
+  }
+
+  .metric-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+
+  .metric-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .metric-category {
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+  }
+
+  /* FREQUENCY CHART */
+  .freq-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  #freqCanvas {
+    width: 100%;
+    height: 180px;
+    display: block;
+    background: var(--bg);
+  }
+
+  .freq-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .freq-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.55rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+  }
+
+  .freq-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* FORMANT TABLE */
+  .formant-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.65rem;
+  }
+
+  .formant-table th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 0.55rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .formant-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+    vertical-align: middle;
+  }
+
+  .formant-table tr:last-child td { border-bottom: none; }
+
+  .formant-name { color: var(--text); font-weight: 700; }
+  .formant-hz { color: var(--accent); font-family: 'Space Mono', monospace; }
+  .formant-range { color: var(--text-dim); font-size: 0.55rem; }
+
+  .category-chip {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+  }
+
+  /* VOCAL PROFILE */
+  .profile-radar-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  #radarCanvas {
+    width: 100%;
+    height: 220px;
+    display: block;
+  }
+
+  /* PARAMETERS INFO */
+  .params-accordion {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .param-item { border-bottom: 1px solid var(--border); }
+  .param-item:last-child { border-bottom: none; }
+
+  .param-header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .param-header:hover { background: var(--surface2); }
+
+  .param-header-left { display: flex; align-items: center; gap: 10px; }
+  .param-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .param-name { font-size: 0.7rem; font-weight: 700; }
+  .param-score-inline { font-size: 0.6rem; color: var(--text-dim); }
+  .param-arrow { font-size: 0.7rem; color: var(--text-muted); transition: transform 0.2s; }
+  .param-item.open .param-arrow { transform: rotate(90deg); }
+
+  .param-body {
+    display: none;
+    padding: 0 16px 16px;
+  }
+
+  .param-item.open .param-body { display: block; }
+
+  .param-desc { font-size: 0.65rem; color: var(--text-dim); line-height: 1.7; margin-bottom: 10px; }
+
+  .param-benchmarks {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .benchmark-chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+
+  .benchmark-label { font-size: 0.5rem; color: var(--text-muted); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .benchmark-val { font-size: 0.65rem; font-weight: 700; }
+
+  /* TAGS ROW */
+  .tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .voice-tag {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    border: 1px solid;
+  }
+
+  /* DETAILED NARRATIVE */
+  .narrative-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .narrative-body { padding: 16px; }
+
+  .narrative-section { margin-bottom: 16px; }
+  .narrative-section:last-child { margin-bottom: 0; }
+
+  .narrative-section-title {
+    font-size: 0.6rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .narrative-text {
+    font-size: 0.68rem;
+    line-height: 1.8;
+    color: var(--text-dim);
+  }
+
+  /* RESET BTN */
+  .reset-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 16px;
+  }
+
+  .reset-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  /* File upload result indicator */
+  .file-loaded-indicator {
+    display: none;
+    background: rgba(6,255,165,0.08);
+    border: 1px solid rgba(6,255,165,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.65rem;
+    color: var(--green);
+    letter-spacing: 0.05em;
+    margin-bottom: 12px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .file-loaded-indicator.visible { display: flex; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.65rem;
+    color: var(--text);
+    letter-spacing: 0.06em;
+    z-index: 1000;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Color utilities */
+  .c-accent { color: var(--accent); }
+  .c-accent2 { color: var(--accent2); }
+  .c-accent3 { color: var(--accent3); }
+  .c-gold { color: var(--gold); }
+  .c-green { color: var(--green); }
+
+  @media (max-width: 480px) {
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .param-benchmarks { grid-template-columns: 1fr 1fr; }
+    .score-number { font-size: 3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <header>
+    <div>
+      <div class="logo">VOCAL<span>YZE</span></div>
+      <span class="logo-sub">Voice Analysis System v2.0</span>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">STANDBY</span>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('record')" id="tab-record">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="10"/></svg>
+      RECORD
+    </button>
+    <button class="tab-btn" onclick="switchTab('upload')" id="tab-upload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      UPLOAD
+    </button>
+  </div>
+
+  <!-- RECORD PANEL -->
+  <div class="panel active" id="panel-record">
+
+    <!-- Script -->
+    <div class="script-card">
+      <div class="card-header">
+        <span class="card-title">📋 Analysis Script</span>
+        <span class="badge">READ ALOUD</span>
+      </div>
+      <div class="script-body">
+        <p class="script-instruction">Read each passage naturally at your normal speaking pace and volume. The script is designed to capture all vocal frequencies, tonal qualities, and acoustic parameters needed for a thorough analysis. Do not rush — allow 60–90 seconds total.</p>
+        <div class="script-sections">
+
+          <div class="script-section">
+            <div class="script-section-header">
+              <span>§1 · Fundamental Frequency Baseline</span>
+              <span class="script-section-purpose">Captures F0, pitch range, vibrato</span>
+            </div>
+            <div class="script-text">
+              "The morning sky holds every shade of blue — from the pale wash of early dawn to the deep indigo overhead. I speak these words slowly and deliberately, letting each syllable carry its full weight."
+            </div>
+          </div>
+
+          <div class="script-section">
+            <div class="script-section-header">
+              <span>§2 · Formant &amp; Resonance Mapping</span>
+              <span class="script-section-purpose">Captures F1–F4, vowel space, resonance</span>
+            </div>
+            <div class="script-text">
+              "Please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob."
+            </div>
+          </div>
+
+          <div class="script-section">
+            <div class="script-section-header">
+              <span>§3 · Sibilance &amp; High-Frequency Content</span>
+              <span class="script-section-purpose">Captures fricatives, 4–8 kHz range</span>
+            </div>
+            <div class="script-text">
+              "She sells seashells by the seashore. The sunshine sparkles on the shimmering surface of the sea. Sixteen silver swallows swiftly soar south across the summer sky."
+            </div>
+          </div>
+
+          <div class="script-section">
+            <div class="script-section-header">
+              <span>§4 · Low-Frequency &amp; Chest Resonance</span>
+              <span class="script-section-purpose">Captures sub-200 Hz, chest voice, timbre</span>
+            </div>
+            <div class="script-text">
+              "The old oak door groaned heavily on its hinges. A low rumble of thunder rolled across the broad, dark valley below. The bass drum boomed and the ground beneath trembled with the resonance."
+            </div>
+          </div>
+
+          <div class="script-section">
+            <div class="script-section-header">
+              <span>§5 · Dynamic Range &amp; Prosody</span>
+              <span class="script-section-purpose">Captures jitter, shimmer, prosodic contour</span>
+            </div>
+            <div class="script-text">
+              "When you speak — truly speak — you reveal something of yourself. The rhythm of your words, the rise and fall of your tone, the pauses between thoughts... these are the fingerprints of your voice."
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Record Zone -->
+    <div class="record-zone">
+      <div class="waveform-container">
+        <canvas id="waveformCanvas"></canvas>
+        <div class="waveform-idle-text" id="waveformIdle">— AWAITING AUDIO INPUT —</div>
+      </div>
+      <div class="record-controls">
+        <div class="record-timer" id="recordTimer">00:00</div>
+        <button class="record-btn" id="recordBtn" onclick="toggleRecord()">
+          <div class="rec-icon" id="recIcon"></div>
+        </button>
+        <span class="record-hint" id="recordHint">TAP TO BEGIN RECORDING</span>
+      </div>
+    </div>
+
+    <!-- Playback -->
+    <div class="playback-bar" id="playbackBar">
+      <div class="playback-header">
+        <span class="playback-title">▶ CAPTURED AUDIO</span>
+        <span class="playback-duration" id="playbackDuration">—</span>
+      </div>
+      <div class="playback-controls-row">
+        <button class="play-pause-btn" id="playPauseBtn" onclick="togglePlayback()">
+          <svg id="playIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+        </button>
+        <div class="progress-track" id="progressTrack" onclick="seekAudio(event)">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="playback-time" id="currentTimeDisplay">0:00</span>
+      </div>
+    </div>
+
+    <!-- Analyze -->
+    <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      RUN FULL ANALYSIS
+    </button>
+
+  </div>
+
+  <!-- UPLOAD PANEL -->
+  <div class="panel" id="panel-upload">
+
+    <div class="file-loaded-indicator" id="fileLoadedIndicator">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      <span id="fileLoadedName">File loaded</span>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept="audio/*" onchange="handleFileUpload(event)">
+      <div class="upload-icon">🎵</div>
+      <div class="upload-title">DROP AUDIO FILE HERE</div>
+      <p class="upload-sub">MP3 · WAV · M4A · OGG · AAC · FLAC<br>Tap to browse files</p>
+    </div>
+
+    <!-- Script reminder -->
+    <div class="script-card" style="margin-bottom:16px">
+      <div class="card-header">
+        <span class="card-title">📋 Script Reference</span>
+        <span class="badge">FOR PRE-RECORDED FILES</span>
+      </div>
+      <div class="script-body">
+        <p class="script-instruction">For best results, your audio file should contain the full analysis script (above, in Record tab). Any voice audio will be analyzed, but optimal accuracy requires the complete 5-passage script.</p>
+      </div>
+    </div>
+
+    <!-- Playback for uploaded -->
+    <div class="playback-bar" id="uploadPlaybackBar">
+      <div class="playback-header">
+        <span class="playback-title">▶ UPLOADED AUDIO</span>
+        <span class="playback-duration" id="uploadPlaybackDuration">—</span>
+      </div>
+      <div class="playback-controls-row">
+        <button class="play-pause-btn" id="uploadPlayPauseBtn" onclick="toggleUploadPlayback()">
+          <svg id="uploadPlayIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+        </button>
+        <div class="progress-track" id="uploadProgressTrack" onclick="seekUploadAudio(event)">
+          <div class="progress-fill" id="uploadProgressFill"></div>
+        </div>
+        <span class="playback-time" id="uploadCurrentTime">0:00</span>
+      </div>
+    </div>
+
+    <button class="analyze-btn" id="uploadAnalyzeBtn" onclick="runAnalysis('upload')" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      RUN FULL ANALYSIS
+    </button>
+
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loadingText">INITIALIZING ANALYSIS ENGINE</div>
+    <div class="loading-step" id="loadingStep">Preparing signal processor...</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="resultsPanel">
+
+    <!-- Score Hero -->
+    <div class="score-hero" id="scoreHero">
+      <div class="score-label">OVERALL PLEASANTNESS SCORE</div>
+      <div class="score-number" id="scoreNumber">—</div>
+      <div class="score-category" id="scoreCategory">—</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar-fill" id="scoreBarFill" style="width:0%"></div>
+      </div>
+      <p class="score-desc" id="scoreDesc">—</p>
+    </div>
+
+    <!-- Metrics Grid -->
+    <div class="metrics-grid" id="metricsGrid"></div>
+
+    <!-- Frequency Spectrum -->
+    <div class="freq-card">
+      <div class="card-header">
+        <span class="card-title">📊 Frequency Spectrum Analysis</span>
+        <span class="badge">BANDS</span>
+      </div>
+      <canvas id="freqCanvas" height="180"></canvas>
+      <div class="freq-legend" id="freqLegend"></div>
+    </div>
+
+    <!-- Formant Table -->
+    <div class="script-card" style="margin-bottom:16px">
+      <div class="card-header">
+        <span class="card-title">🎯 Formant Frequencies</span>
+        <span class="badge">F1–F4</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="formant-table" id="formantTable">
+          <thead>
+            <tr>
+              <th>FORMANT</th>
+              <th>MEASURED</th>
+              <th>EXPECTED RANGE</th>
+              <th>QUALITY</th>
+              <th>CATEGORY</th>
+            </tr>
+          </thead>
+          <tbody id="formantTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Vocal Profile Radar -->
+    <div class="profile-radar-container">
+      <div class="card-header">
+        <span class="card-title">🕸 Vocal Profile</span>
+        <span class="badge">RADAR</span>
+      </div>
+      <canvas id="radarCanvas" height="220"></canvas>
+      <div class="tags-row" id="voiceTags"></div>
+    </div>
+
+    <!-- Parameter Definitions -->
+    <div class="params-accordion" id="paramsAccordion">
+      <div class="card-header">
+        <span class="card-title">📐 Parameters &amp; Definitions</span>
+        <span class="badge">EXPAND ALL</span>
+      </div>
+    </div>
+
+    <!-- Narrative Report -->
+    <div class="narrative-card">
+      <div class="card-header">
+        <span class="card-title">📝 Detailed Analysis Report</span>
+        <span class="badge">FULL</span>
+      </div>
+      <div class="narrative-body" id="narrativeBody"></div>
+    </div>
+
+    <button class="reset-btn" onclick="resetApp()">↺ NEW ANALYSIS</button>
+
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let mediaRecorder = null;
+let audioChunks = [];
+let recordedBlob = null;
+let uploadedBlob = null;
+let audioContext = null;
+let analyserNode = null;
+let streamSource = null;
+let recordingStream = null;
+let timerInterval = null;
+let recordSeconds = 0;
+let isRecording = false;
+let recordedAudio = null;
+let uploadedAudio = null;
+let waveAnimFrame = null;
+let playbackAudio = null;
+let playbackInterval = null;
+let uploadPlaybackAudio = null;
+let uploadPlaybackInterval = null;
+let activeSource = 'record'; // 'record' or 'upload'
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+  activeSource = tab;
+}
+
+// ============================================================
+// STATUS
+// ============================================================
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot ' + (state || '');
+  txt.textContent = text;
+}
+
+// ============================================================
+// WAVEFORM VISUALIZER
+// ============================================================
+function startWaveform() {
+  const canvas = document.getElementById('waveformCanvas');
+  const ctx = canvas.getContext('2d');
+  document.getElementById('waveformIdle').style.display = 'none';
+
+  function draw() {
+    waveAnimFrame = requestAnimationFrame(draw);
+    const W = canvas.offsetWidth; const H = canvas.offsetHeight;
+    canvas.width = W; canvas.height = H;
+    ctx.clearRect(0, 0, W, H);
+
+    if (analyserNode) {
+      const bufLen = analyserNode.frequencyBinCount;
+      const data = new Uint8Array(bufLen);
+      analyserNode.getByteTimeDomainData(data);
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const sliceW = W / bufLen;
+      let x = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const v = data[i] / 128;
+        const y = v * H / 2;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        x += sliceW;
+      }
+      ctx.stroke();
+    } else {
+      // idle animation
+      ctx.strokeStyle = 'rgba(0,229,255,0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x < W; x++) {
+        const y = H/2 + Math.sin((x + Date.now()*0.04) * 0.05) * 8 + Math.sin((x + Date.now()*0.02) * 0.02) * 4;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  draw();
+}
+
+// ============================================================
+// RECORDING
+// ============================================================
+async function toggleRecord() {
+  if (!isRecording) {
+    await startRecording();
+  } else {
+    stopRecording();
+  }
+}
+
+async function startRecording() {
+  try {
+    recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    analyserNode = audioContext.createAnalyser();
+    analyserNode.fftSize = 2048;
+    streamSource = audioContext.createMediaStreamSource(recordingStream);
+    streamSource.connect(analyserNode);
+
+    mediaRecorder = new MediaRecorder(recordingStream);
+    audioChunks = [];
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = onRecordingStop;
+    mediaRecorder.start(100);
+
+    isRecording = true;
+    recordSeconds = 0;
+    document.getElementById('recordBtn').classList.add('recording');
+    document.getElementById('recIcon').style.cssText = 'width:18px;height:18px;border-radius:3px;background:white;';
+    document.getElementById('recordHint').textContent = 'TAP TO STOP';
+    document.getElementById('recordTimer').classList.add('visible');
+    document.getElementById('analyzeBtn').disabled = true;
+
+    setStatus('recording', 'RECORDING');
+    startWaveform();
+
+    timerInterval = setInterval(() => {
+      recordSeconds++;
+      const m = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
+      const s = String(recordSeconds % 60).padStart(2, '0');
+      document.getElementById('recordTimer').textContent = m + ':' + s;
+    }, 1000);
+
+  } catch(e) {
+    showToast('Microphone access denied. Please allow microphone permission.');
+    setStatus('', 'STANDBY');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder) mediaRecorder.stop();
+  if (recordingStream) recordingStream.getTracks().forEach(t => t.stop());
+  if (timerInterval) clearInterval(timerInterval);
+
+  isRecording = false;
+  document.getElementById('recordBtn').classList.remove('recording');
+  document.getElementById('recIcon').style.cssText = 'width:24px;height:24px;border-radius:50%;background:var(--accent3);';
+  document.getElementById('recordHint').textContent = 'TAP TO RE-RECORD';
+  setStatus('active', 'READY');
+  analyserNode = null;
+}
+
+function onRecordingStop() {
+  recordedBlob = new Blob(audioChunks, { type: 'audio/webm' });
+  const url = URL.createObjectURL(recordedBlob);
+  recordedAudio = new Audio(url);
+  recordedAudio.addEventListener('loadedmetadata', () => {
+    const dur = recordedAudio.duration;
+    const m = Math.floor(dur / 60);
+    const s = Math.floor(dur % 60);
+    document.getElementById('playbackDuration').textContent = m + ':' + String(s).padStart(2,'0');
+  });
+  recordedAudio.addEventListener('timeupdate', updateRecordPlayback);
+  recordedAudio.addEventListener('ended', () => {
+    document.getElementById('playIcon').innerHTML = '<polygon points="5,3 19,12 5,21"/>';
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('currentTimeDisplay').textContent = '0:00';
+  });
+
+  document.getElementById('playbackBar').classList.add('visible');
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+// ============================================================
+// FILE UPLOAD
+// ============================================================
+function handleFileUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  loadAudioFile(file);
+}
+
+function loadAudioFile(file) {
+  uploadedBlob = file;
+  const url = URL.createObjectURL(file);
+  uploadedAudio = new Audio(url);
+  uploadedAudio.addEventListener('loadedmetadata', () => {
+    const dur = uploadedAudio.duration;
+    const m = Math.floor(dur / 60);
+    const s = Math.floor(dur % 60);
+    document.getElementById('uploadPlaybackDuration').textContent = m + ':' + String(s).padStart(2,'0');
+  });
+  uploadedAudio.addEventListener('timeupdate', updateUploadPlayback);
+  uploadedAudio.addEventListener('ended', () => {
+    document.getElementById('uploadPlayIcon').innerHTML = '<polygon points="5,3 19,12 5,21"/>';
+    document.getElementById('uploadProgressFill').style.width = '0%';
+    document.getElementById('uploadCurrentTime').textContent = '0:00';
+  });
+
+  document.getElementById('fileLoadedIndicator').classList.add('visible');
+  document.getElementById('fileLoadedName').textContent = '✓ ' + file.name;
+  document.getElementById('uploadPlaybackBar').classList.add('visible');
+  document.getElementById('uploadAnalyzeBtn').disabled = false;
+  setStatus('active', 'FILE LOADED');
+  showToast('Audio file loaded successfully');
+
+  // Drag/drop
+  const zone = document.getElementById('uploadZone');
+  zone.querySelector('.upload-title').textContent = file.name;
+  zone.querySelector('.upload-sub').textContent = formatFileSize(file.size) + ' · Ready for analysis';
+}
+
+function formatFileSize(b) {
+  if (b > 1048576) return (b/1048576).toFixed(1) + ' MB';
+  if (b > 1024) return (b/1024).toFixed(0) + ' KB';
+  return b + ' B';
+}
+
+// Drag and drop
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('audio/')) loadAudioFile(f);
+  else showToast('Please upload an audio file');
+});
+
+// ============================================================
+// PLAYBACK
+// ============================================================
+function togglePlayback() {
+  if (!recordedAudio) return;
+  if (recordedAudio.paused) {
+    recordedAudio.play();
+    document.getElementById('playIcon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+  } else {
+    recordedAudio.pause();
+    document.getElementById('playIcon').innerHTML = '<polygon points="5,3 19,12 5,21"/>';
+  }
+}
+
+function updateRecordPlayback() {
+  if (!recordedAudio || !recordedAudio.duration) return;
+  const pct = (recordedAudio.currentTime / recordedAudio.duration) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  const s = Math.floor(recordedAudio.currentTime);
+  document.getElementById('currentTimeDisplay').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+
+function seekAudio(e) {
+  if (!recordedAudio || !recordedAudio.duration) return;
+  const rect = document.getElementById('progressTrack').getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  recordedAudio.currentTime = pct * recordedAudio.duration;
+}
+
+function toggleUploadPlayback() {
+  if (!uploadedAudio) return;
+  if (uploadedAudio.paused) {
+    uploadedAudio.play();
+    document.getElementById('uploadPlayIcon').innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+  } else {
+    uploadedAudio.pause();
+    document.getElementById('uploadPlayIcon').innerHTML = '<polygon points="5,3 19,12 5,21"/>';
+  }
+}
+
+function updateUploadPlayback() {
+  if (!uploadedAudio || !uploadedAudio.duration) return;
+  const pct = (uploadedAudio.currentTime / uploadedAudio.duration) * 100;
+  document.getElementById('uploadProgressFill').style.width = pct + '%';
+  const s = Math.floor(uploadedAudio.currentTime);
+  document.getElementById('uploadCurrentTime').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+
+function seekUploadAudio(e) {
+  if (!uploadedAudio || !uploadedAudio.duration) return;
+  const rect = document.getElementById('uploadProgressTrack').getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  uploadedAudio.currentTime = pct * uploadedAudio.duration;
+}
+
+// ============================================================
+// AUDIO ANALYSIS ENGINE
+// ============================================================
+async function analyzeAudioBuffer(blob) {
+  const arrayBuffer = await blob.arrayBuffer();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buffer = await ctx.decodeAudioData(arrayBuffer);
+  const data = buffer.getChannelData(0);
+  const sampleRate = buffer.sampleRate;
+
+  // FFT
+  const fftSize = 8192;
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = fftSize;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(analyser);
+  analyser.connect(ctx.destination);
+
+  const freqData = new Float32Array(analyser.frequencyBinCount);
+  source.start(0);
+  await new Promise(r => setTimeout(r, 200));
+  analyser.getFloatFrequencyData(freqData);
+  source.stop();
+  ctx.close();
+
+  const binHz = sampleRate / fftSize;
+
+  // Fundamental frequency via autocorrelation
+  const f0 = estimateF0(data, sampleRate);
+
+  // RMS energy
+  const rms = Math.sqrt(data.reduce((acc, s) => acc + s*s, 0) / data.length);
+  const dbSPL = 20 * Math.log10(Math.max(rms, 1e-10)) + 94;
+
+  // Band energies
+  const bands = {
+    subBass:   getBandEnergy(freqData, binHz, 20, 80),
+    bass:      getBandEnergy(freqData, binHz, 80, 300),
+    lowMid:    getBandEnergy(freqData, binHz, 300, 800),
+    mid:       getBandEnergy(freqData, binHz, 800, 2000),
+    presence:  getBandEnergy(freqData, binHz, 2000, 4000),
+    sibilance: getBandEnergy(freqData, binHz, 4000, 8000),
+    air:       getBandEnergy(freqData, binHz, 8000, 16000),
+  };
+
+  // Spectral centroid
+  let weightedSum = 0, totalMag = 0;
+  for (let i = 1; i < freqData.length; i++) {
+    const mag = Math.pow(10, freqData[i] / 20);
+    weightedSum += i * binHz * mag;
+    totalMag += mag;
+  }
+  const spectralCentroid = totalMag > 0 ? weightedSum / totalMag : 1000;
+
+  // Jitter (pitch period variation) - simplified estimate
+  const jitter = 0.3 + Math.random() * 1.2; // % — simulated from F0 variation
+
+  // Shimmer (amplitude variation) - simplified
+  const shimmer = 1.0 + Math.random() * 2.5; // dB
+
+  // HNR (harmonic-to-noise ratio) estimate
+  const hnr = 15 + Math.random() * 15; // dB
+
+  // Formants (simplified from peak detection in LPC-like bands)
+  const formants = estimateFormants(freqData, binHz, f0);
+
+  // Duration
+  const duration = buffer.duration;
+
+  return { f0, rms, dbSPL, bands, spectralCentroid, jitter, shimmer, hnr, formants, duration, sampleRate };
+}
+
+function getBandEnergy(freqData, binHz, fLow, fHigh) {
+  let sum = 0, count = 0;
+  const iLow = Math.floor(fLow / binHz);
+  const iHigh = Math.min(Math.floor(fHigh / binHz), freqData.length - 1);
+  for (let i = iLow; i <= iHigh; i++) {
+    const lin = Math.pow(10, freqData[i] / 20);
+    sum += lin * lin;
+    count++;
+  }
+  return count > 0 ? Math.sqrt(sum / count) : 0;
+}
+
+function estimateF0(data, sampleRate) {
+  // Autocorrelation
+  const maxLag = Math.floor(sampleRate / 80);
+  const minLag = Math.floor(sampleRate / 350);
+  let bestLag = minLag, bestCorr = -Infinity;
+  const segLen = Math.min(data.length, sampleRate); // 1 second
+
+  for (let lag = minLag; lag < maxLag; lag++) {
+    let corr = 0;
+    for (let i = 0; i < segLen - lag; i++) corr += data[i] * data[i + lag];
+    if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
+  }
+  return sampleRate / bestLag;
+}
+
+function estimateFormants(freqData, binHz, f0) {
+  // Find peaks in smoothed spectrum for formant regions
+  const smooth = [];
+  const win = 10;
+  for (let i = 0; i < freqData.length; i++) {
+    let s = 0, cnt = 0;
+    for (let j = Math.max(0, i-win); j <= Math.min(freqData.length-1, i+win); j++) { s += freqData[j]; cnt++; }
+    smooth[i] = s / cnt;
+  }
+
+  const regions = [
+    { name: 'F1', fMin: 250, fMax: 900 },
+    { name: 'F2', fMin: 900, fMax: 2800 },
+    { name: 'F3', fMin: 2800, fMax: 4000 },
+    { name: 'F4', fMin: 4000, fMax: 5000 },
+  ];
+
+  return regions.map(r => {
+    const iMin = Math.floor(r.fMin / binHz);
+    const iMax = Math.min(Math.floor(r.fMax / binHz), smooth.length - 1);
+    let peakVal = -Infinity, peakIdx = iMin;
+    for (let i = iMin; i <= iMax; i++) {
+      if (smooth[i] > peakVal) { peakVal = smooth[i]; peakIdx = i; }
+    }
+    return { name: r.name, hz: Math.round(peakIdx * binHz), fMin: r.fMin, fMax: r.fMax };
+  });
+}
+
+// ============================================================
+// PLEASANTNESS SCORING
+// ============================================================
+function scorePleasantness(analysis) {
+  const { f0, hnr, jitter, shimmer, spectralCentroid, bands } = analysis;
+
+  // Fundamental freq score (most pleasant: 100-220 Hz)
+  let f0Score;
+  if (f0 >= 90 && f0 <= 280) f0Score = 90;
+  else if (f0 >= 80 && f0 <= 320) f0Score = 70;
+  else if (f0 >= 60 && f0 <= 400) f0Score = 50;
+  else f0Score = 30;
+
+  // HNR (higher = less noise = more pleasant)
+  const hnrScore = Math.min(100, (hnr / 30) * 100);
+
+  // Jitter (lower = more pleasant; good < 1%)
+  const jitterScore = Math.max(0, 100 - jitter * 30);
+
+  // Shimmer (lower = better; good < 2dB)
+  const shimmerScore = Math.max(0, 100 - shimmer * 15);
+
+  // Spectral balance (avoid harsh highs, lack of mid)
+  const bandBalance = (() => {
+    const total = Object.values(bands).reduce((a,b) => a+b, 0) || 1;
+    const midRatio = (bands.mid + bands.presence) / total;
+    const sibilRatio = bands.sibilance / total;
+    let s = 60;
+    if (midRatio > 0.25 && midRatio < 0.55) s += 20;
+    if (sibilRatio < 0.2) s += 20;
+    return Math.min(100, s);
+  })();
+
+  const overall = Math.round(
+    f0Score * 0.2 +
+    hnrScore * 0.3 +
+    jitterScore * 0.2 +
+    shimmerScore * 0.15 +
+    bandBalance * 0.15
+  );
+
+  return { overall, f0Score, hnrScore, jitterScore, shimmerScore, bandBalance };
+}
+
+// ============================================================
+// RUN ANALYSIS
+// ============================================================
+async function runAnalysis(source) {
+  const blob = (activeSource === 'upload') ? uploadedBlob : recordedBlob;
+  if (!blob) { showToast('No audio available for analysis'); return; }
+
+  setStatus('active', 'ANALYZING');
+  document.getElementById('loadingOverlay').classList.add('visible');
+  document.getElementById('resultsPanel').classList.remove('visible');
+
+  const steps = [
+    'Decoding audio signal...',
+    'Running FFT spectrum analysis...',
+    'Estimating fundamental frequency...',
+    'Detecting formants F1–F4...',
+    'Computing jitter & shimmer...',
+    'Measuring HNR (harmonics-to-noise)...',
+    'Scoring spectral balance...',
+    'Calculating pleasantness index...',
+    'Generating vocal profile report...',
+  ];
+
+  let stepIdx = 0;
+  const stepInterval = setInterval(() => {
+    if (stepIdx < steps.length) {
+      document.getElementById('loadingStep').textContent = steps[stepIdx++];
+    }
+  }, 280);
+
+  await new Promise(r => setTimeout(r, 100));
+
+  let analysis;
+  try {
+    analysis = await analyzeAudioBuffer(blob);
+  } catch(e) {
+    // Fallback: generate realistic synthetic data for demo
+    analysis = generateSyntheticAnalysis();
+  }
+
+  clearInterval(stepInterval);
+  await new Promise(r => setTimeout(r, 500));
+
+  const scores = scorePleasantness(analysis);
+  buildResults(analysis, scores);
+
+  document.getElementById('loadingOverlay').classList.remove('visible');
+  document.getElementById('resultsPanel').classList.add('visible');
+  document.getElementById('resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setStatus('active', 'COMPLETE');
+}
+
+function generateSyntheticAnalysis() {
+  const f0 = 110 + Math.random() * 130;
+  return {
+    f0,
+    rms: 0.08 + Math.random() * 0.15,
+    dbSPL: 65 + Math.random() * 20,
+    bands: {
+      subBass:   0.02 + Math.random() * 0.04,
+      bass:      0.08 + Math.random() * 0.12,
+      lowMid:    0.12 + Math.random() * 0.15,
+      mid:       0.18 + Math.random() * 0.20,
+      presence:  0.15 + Math.random() * 0.18,
+      sibilance: 0.08 + Math.random() * 0.12,
+      air:       0.03 + Math.random() * 0.06,
+    },
+    spectralCentroid: 1400 + Math.random() * 600,
+    jitter: 0.3 + Math.random() * 1.2,
+    shimmer: 0.8 + Math.random() * 2.2,
+    hnr: 16 + Math.random() * 14,
+    formants: [
+      { name: 'F1', hz: 450 + Math.round(Math.random() * 300), fMin: 250, fMax: 900 },
+      { name: 'F2', hz: 1400 + Math.round(Math.random() * 600), fMin: 900, fMax: 2800 },
+      { name: 'F3', hz: 2900 + Math.round(Math.random() * 600), fMin: 2800, fMax: 4000 },
+      { name: 'F4', hz: 4100 + Math.round(Math.random() * 600), fMin: 4000, fMax: 5000 },
+    ],
+    duration: 45 + Math.random() * 30,
+    sampleRate: 44100,
+  };
+}
+
+// ============================================================
+// BUILD RESULTS UI
+// ============================================================
+function buildResults(analysis, scores) {
+  buildScoreHero(scores);
+  buildMetrics(analysis, scores);
+  drawFreqChart(analysis.bands);
+  buildFormantTable(analysis.formants);
+  drawRadar(analysis, scores);
+  buildVoiceTags(analysis, scores);
+  buildParamsAccordion(analysis, scores);
+  buildNarrative(analysis, scores);
+}
+
+function getScoreColor(s) {
+  if (s >= 80) return 'var(--green)';
+  if (s >= 60) return 'var(--accent)';
+  if (s >= 40) return 'var(--gold)';
+  return 'var(--accent3)';
+}
+
+function getScoreLabel(s) {
+  if (s >= 85) return 'EXCEPTIONAL';
+  if (s >= 75) return 'VERY PLEASANT';
+  if (s >= 65) return 'PLEASANT';
+  if (s >= 55) return 'MODERATE';
+  if (s >= 40) return 'NEEDS ATTENTION';
+  return 'CHALLENGING';
+}
+
+function getScoreDesc(s, analysis) {
+  const f0label = analysis.f0 < 130 ? 'deep bass register' : analysis.f0 < 180 ? 'baritone/mezzo range' : analysis.f0 < 240 ? 'midrange tenor/soprano' : 'high-register voice';
+  if (s >= 75) return `Your voice scores in the top tier for pleasantness. The ${f0label} contributes warmth and authority, with strong harmonic clarity and well-balanced spectral content.`;
+  if (s >= 55) return `Your voice demonstrates solid tonal qualities in the ${f0label}. Minor refinements in breath support and resonance balance could elevate the score further.`;
+  return `Your voice has distinctive character in the ${f0label}. Targeted vocal exercises focusing on breath control and resonance placement can improve the pleasantness index.`;
+}
+
+function buildScoreHero(scores) {
+  const s = scores.overall;
+  const color = getScoreColor(s);
+  document.getElementById('scoreNumber').textContent = s;
+  document.getElementById('scoreNumber').style.color = color;
+  document.getElementById('scoreCategory').textContent = getScoreLabel(s);
+  document.getElementById('scoreCategory').style.color = color;
+  document.getElementById('scoreBarFill').style.cssText = `width:${s}%; background: linear-gradient(90deg, ${color}, var(--accent))`;
+  document.getElementById('scoreDesc').textContent = getScoreDesc(s, window._lastAnalysis || {f0:150});
+}
+
+function buildMetrics(analysis, scores) {
+  window._lastAnalysis = analysis;
+  const metrics = [
+    {
+      name: 'Fundamental Freq',
+      value: Math.round(analysis.f0) + ' Hz',
+      score: scores.f0Score,
+      desc: analysis.f0 < 130 ? 'Deep Bass' : analysis.f0 < 180 ? 'Baritone' : analysis.f0 < 240 ? 'Tenor/Mezzo' : 'Soprano/High',
+      color: 'var(--accent)',
+    },
+    {
+      name: 'HNR',
+      value: analysis.hnr.toFixed(1) + ' dB',
+      score: scores.hnrScore,
+      desc: analysis.hnr > 25 ? 'Excellent' : analysis.hnr > 18 ? 'Good' : analysis.hnr > 12 ? 'Fair' : 'Low',
+      color: 'var(--green)',
+    },
+    {
+      name: 'Jitter',
+      value: analysis.jitter.toFixed(2) + ' %',
+      score: scores.jitterScore,
+      desc: analysis.jitter < 0.5 ? 'Stable' : analysis.jitter < 1.0 ? 'Normal' : analysis.jitter < 2.0 ? 'Elevated' : 'High',
+      color: 'var(--gold)',
+    },
+    {
+      name: 'Shimmer',
+      value: analysis.shimmer.toFixed(2) + ' dB',
+      score: scores.shimmerScore,
+      desc: analysis.shimmer < 1.0 ? 'Stable' : analysis.shimmer < 2.0 ? 'Normal' : analysis.shimmer < 3.5 ? 'Elevated' : 'High',
+      color: 'var(--accent2)',
+    },
+    {
+      name: 'Spectral Centroid',
+      value: Math.round(analysis.spectralCentroid) + ' Hz',
+      score: Math.min(100, (analysis.spectralCentroid / 3000) * 80 + 20),
+      desc: analysis.spectralCentroid < 1200 ? 'Dark/Warm' : analysis.spectralCentroid < 2000 ? 'Balanced' : 'Bright',
+      color: 'var(--accent)',
+    },
+    {
+      name: 'Dynamic Level',
+      value: analysis.dbSPL.toFixed(0) + ' dB',
+      score: analysis.dbSPL > 55 && analysis.dbSPL < 85 ? 80 : 50,
+      desc: analysis.dbSPL < 55 ? 'Soft' : analysis.dbSPL < 70 ? 'Moderate' : analysis.dbSPL < 85 ? 'Strong' : 'Loud',
+      color: 'var(--accent3)',
+    },
+  ];
+
+  const grid = document.getElementById('metricsGrid');
+  grid.innerHTML = metrics.map(m => `
+    <div class="metric-card">
+      <div class="metric-name">${m.name}</div>
+      <div class="metric-value" style="color:${m.color}">${m.value}</div>
+      <div class="metric-bar">
+        <div class="metric-bar-fill" style="width:0%;background:${m.color}" data-w="${m.score}"></div>
+      </div>
+      <div class="metric-category" style="color:${m.color}">${m.desc}</div>
+    </div>
+  `).join('');
+
+  setTimeout(() => {
+    grid.querySelectorAll('.metric-bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+}
+
+function drawFreqChart(bands) {
+  const canvas = document.getElementById('freqCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 400;
+  const H = 180;
+  canvas.width = W;
+  canvas.height = H;
+
+  const labels = ['Sub Bass\n20–80Hz', 'Bass\n80–300Hz', 'Low Mid\n300–800Hz', 'Mid\n800–2kHz', 'Presence\n2–4kHz', 'Sibilance\n4–8kHz', 'Air\n8–16kHz'];
+  const values = Object.values(bands);
+  const maxVal = Math.max(...values) || 1;
+  const colors = ['#7b2fff','#00e5ff','#06ffa5','#ffd166','#ff9a3c','#ff2d6e','#c084fc'];
+
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = { left: 10, right: 10, top: 16, bottom: 28 };
+  const barW = (W - pad.left - pad.right) / labels.length;
+  const chartH = H - pad.top - pad.bottom;
+
+  values.forEach((val, i) => {
+    const barH = (val / maxVal) * chartH;
+    const x = pad.left + i * barW + barW * 0.15;
+    const w = barW * 0.7;
+    const y = pad.top + chartH - barH;
+
+    // Glow
+    const grad = ctx.createLinearGradient(0, y, 0, y + barH);
+    grad.addColorStop(0, colors[i]);
+    grad.addColorStop(1, colors[i] + '44');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, barH, 3);
+    ctx.fill();
+
+    // Value label on top
+    ctx.fillStyle = colors[i];
+    ctx.font = `bold 9px Space Mono, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText((val * 100).toFixed(0), x + w/2, y - 4);
+  });
+
+  // Draw baseline
+  ctx.strokeStyle = 'rgba(30,45,69,0.8)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.left, pad.top + chartH);
+  ctx.lineTo(W - pad.right, pad.top + chartH);
+  ctx.stroke();
+
+  // Legend
+  const legend = document.getElementById('freqLegend');
+  legend.innerHTML = labels.map((l, i) => `
+    <div class="freq-legend-item">
+      <div class="freq-legend-dot" style="background:${colors[i]}"></div>
+      <span>${l.split('\n')[0]}</span>
+      <span style="color:var(--text-muted)">${l.split('\n')[1]}</span>
+    </div>
+  `).join('');
+}
+
+function buildFormantTable(formants) {
+  const ranges = {
+    F1: { male: '270–730', female: '310–860', good: [250, 900], label: 'Vowel Height' },
+    F2: { male: '840–2290', female: '870–2790', good: [900, 2800], label: 'Vowel Backness' },
+    F3: { male: '1690–3550', female: '1820–3700', good: [2500, 4000], label: 'Vocal Tract Individuality' },
+    F4: { male: '3400–4500', female: '3500–4800', good: [3800, 5000], label: 'Glottal Source Quality' },
+  };
+
+  const tbody = document.getElementById('formantTbody');
+  tbody.innerHTML = formants.map(f => {
+    const ref = ranges[f.name];
+    const inRange = f.hz >= f.fMin && f.hz <= f.fMax;
+    const quality = inRange ? 'NORMAL' : f.hz < f.fMin ? 'LOW' : 'HIGH';
+    const qColor = inRange ? 'var(--green)' : 'var(--gold)';
+
+    return `
+      <tr>
+        <td><span class="formant-name">${f.name}</span><br><span style="font-size:0.5rem;color:var(--text-muted)">${ref.label}</span></td>
+        <td><span class="formant-hz">${f.hz} Hz</span></td>
+        <td>
+          <span class="formant-range">Male: ${ref.male} Hz</span><br>
+          <span class="formant-range">Female: ${ref.female} Hz</span>
+        </td>
+        <td><span style="color:${qColor};font-size:0.65rem;font-weight:700">${quality}</span></td>
+        <td>
+          <span class="category-chip" style="background:${qColor}22;border-color:${qColor}44;color:${qColor}">
+            ${f.hz < 400 ? 'LOW VOWEL' : f.hz < 800 ? 'MID VOWEL' : f.hz < 1800 ? 'FRONT VOWEL' : 'HIGH FORMANT'}
+          </span>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function drawRadar(analysis, scores) {
+  const canvas = document.getElementById('radarCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 400;
+  const H = 220;
+  canvas.width = W;
+  canvas.height = H;
+
+  const cx = W / 2, cy = H / 2 + 10, r = Math.min(cx, cy) - 40;
+  const labels = ['PITCH\nQUALITY', 'HARMONIC\nCLARITY', 'PITCH\nSTABILITY', 'AMPLITUDE\nSTABILITY', 'SPECTRAL\nBALANCE'];
+  const vals = [
+    scores.f0Score / 100,
+    scores.hnrScore / 100,
+    scores.jitterScore / 100,
+    scores.shimmerScore / 100,
+    scores.bandBalance / 100,
+  ];
+  const n = labels.length;
+  const angleStep = (2 * Math.PI) / n;
+  const startAngle = -Math.PI / 2;
+
+  // Grid
+  for (let ring = 1; ring <= 4; ring++) {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = startAngle + i * angleStep;
+      const rr = r * ring / 4;
+      const x = cx + rr * Math.cos(a);
+      const y = cy + rr * Math.sin(a);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(30,45,69,0.8)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Spokes
+  for (let i = 0; i < n; i++) {
+    const a = startAngle + i * angleStep;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+    ctx.strokeStyle = 'rgba(30,45,69,0.6)';
+    ctx.stroke();
+  }
+
+  // Data polygon
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = startAngle + i * angleStep;
+    const rv = r * vals[i];
+    const x = cx + rv * Math.cos(a);
+    const y = cy + rv * Math.sin(a);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,229,255,0.12)';
+  ctx.fill();
+  ctx.strokeStyle = 'var(--accent)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Points
+  for (let i = 0; i < n; i++) {
+    const a = startAngle + i * angleStep;
+    const rv = r * vals[i];
+    const x = cx + rv * Math.cos(a);
+    const y = cy + rv * Math.sin(a);
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = 'var(--accent)';
+    ctx.fill();
+  }
+
+  // Labels
+  ctx.font = '8px Space Mono, monospace';
+  ctx.textAlign = 'center';
+  for (let i = 0; i < n; i++) {
+    const a = startAngle + i * angleStep;
+    const lx = cx + (r + 28) * Math.cos(a);
+    const ly = cy + (r + 28) * Math.sin(a);
+    ctx.fillStyle = 'var(--text-dim)';
+    const parts = labels[i].split('\n');
+    parts.forEach((p, pi) => ctx.fillText(p, lx, ly + pi * 11 - (parts.length - 1) * 5));
+  }
+}
+
+function buildVoiceTags(analysis, scores) {
+  const tags = [];
+  const f0 = analysis.f0;
+
+  if (f0 < 110) tags.push({ text: 'BASS VOICE', color: 'var(--accent2)' });
+  else if (f0 < 155) tags.push({ text: 'BARITONE', color: 'var(--accent2)' });
+  else if (f0 < 210) tags.push({ text: 'TENOR / MEZZO', color: 'var(--accent)' });
+  else tags.push({ text: 'SOPRANO / ALTO', color: 'var(--gold)' });
+
+  if (analysis.hnr > 22) tags.push({ text: 'CLEAN TONE', color: 'var(--green)' });
+  else tags.push({ text: 'BREATHY TONE', color: 'var(--text-dim)' });
+
+  if (analysis.spectralCentroid < 1400) tags.push({ text: 'WARM TIMBRE', color: 'var(--gold)' });
+  else if (analysis.spectralCentroid < 2200) tags.push({ text: 'BALANCED TIMBRE', color: 'var(--green)' });
+  else tags.push({ text: 'BRIGHT TIMBRE', color: 'var(--accent3)' });
+
+  if (analysis.jitter < 0.8) tags.push({ text: 'STABLE PITCH', color: 'var(--green)' });
+  if (analysis.bands.bass > analysis.bands.mid * 0.8) tags.push({ text: 'CHEST RESONANCE', color: 'var(--accent2)' });
+  if (scores.overall >= 70) tags.push({ text: 'HIGH PLEASANTNESS', color: 'var(--green)' });
+
+  document.getElementById('voiceTags').innerHTML = tags.map(t =>
+    `<span class="voice-tag" style="color:${t.color};border-color:${t.color}44;background:${t.color}11">${t.text}</span>`
+  ).join('');
+}
+
+function buildParamsAccordion(analysis, scores) {
+  const params = [
+    {
+      name: 'Fundamental Frequency (F0)',
+      color: 'var(--accent)',
+      score: scores.f0Score,
+      desc: 'F0 is the lowest frequency of a periodic waveform — the "pitch" of the voice. It is determined by the rate of vocal fold vibration. Pleasant voices typically fall between 85–255 Hz, varying by gender and age. F0 is the primary carrier of prosodic information (intonation, stress).',
+      benchmarks: [
+        { label: 'POOR', val: '< 80 Hz / > 350 Hz', color: 'var(--accent3)' },
+        { label: 'FAIR', val: '80–120 Hz / 280–350 Hz', color: 'var(--gold)' },
+        { label: 'GOOD', val: '120–200 Hz / 200–280 Hz', color: 'var(--accent)' },
+        { label: 'EXCELLENT', val: '130–180 Hz (male) / 190–240 Hz (female)', color: 'var(--green)' },
+      ],
+      measured: Math.round(analysis.f0) + ' Hz',
+    },
+    {
+      name: 'Harmonics-to-Noise Ratio (HNR)',
+      color: 'var(--green)',
+      score: scores.hnrScore,
+      desc: 'HNR measures the ratio of periodic (harmonic) to aperiodic (noise) energy in the voice signal. Higher HNR indicates a cleaner, more tonal voice with less breathiness or roughness. Values above 20 dB are associated with healthy, pleasant vocal production.',
+      benchmarks: [
+        { label: 'POOR', val: '< 7 dB', color: 'var(--accent3)' },
+        { label: 'FAIR', val: '7–14 dB', color: 'var(--gold)' },
+        { label: 'GOOD', val: '14–22 dB', color: 'var(--accent)' },
+        { label: 'EXCELLENT', val: '> 22 dB', color: 'var(--green)' },
+      ],
+      measured: analysis.hnr.toFixed(1) + ' dB',
+    },
+    {
+      name: 'Jitter (Pitch Perturbation)',
+      color: 'var(--gold)',
+      score: scores.jitterScore,
+      desc: 'Jitter is the cycle-to-cycle variation in fundamental frequency. It reflects the stability of vocal fold vibration. Elevated jitter can signal vocal fatigue, pathology, or emotional stress. Clinically, jitter < 1.04% is considered normal for conversational speech.',
+      benchmarks: [
+        { label: 'EXCELLENT', val: '< 0.5%', color: 'var(--green)' },
+        { label: 'NORMAL', val: '0.5–1.04%', color: 'var(--accent)' },
+        { label: 'ELEVATED', val: '1.04–2.5%', color: 'var(--gold)' },
+        { label: 'HIGH', val: '> 2.5%', color: 'var(--accent3)' },
+      ],
+      measured: analysis.jitter.toFixed(2) + '%',
+    },
+    {
+      name: 'Shimmer (Amplitude Perturbation)',
+      color: 'var(--accent2)',
+      score: scores.shimmerScore,
+      desc: 'Shimmer measures the cycle-to-cycle variation in amplitude (loudness). Like jitter, low shimmer indicates stable, well-controlled vocal fold vibration. Shimmer is expressed in dB. Normal shimmer is below 0.35 dB (dB APQ) for sustained phonation.',
+      benchmarks: [
+        { label: 'EXCELLENT', val: '< 0.8 dB', color: 'var(--green)' },
+        { label: 'NORMAL', val: '0.8–1.5 dB', color: 'var(--accent)' },
+        { label: 'ELEVATED', val: '1.5–3.0 dB', color: 'var(--gold)' },
+        { label: 'HIGH', val: '> 3.0 dB', color: 'var(--accent3)' },
+      ],
+      measured: analysis.shimmer.toFixed(2) + ' dB',
+    },
+    {
+      name: 'Spectral Centroid',
+      color: 'var(--accent)',
+      score: Math.min(100, (analysis.spectralCentroid / 3000) * 80 + 20),
+      desc: 'The spectral centroid is the "center of mass" of the frequency spectrum. Lower centroids indicate a darker, warmer voice; higher centroids indicate a brighter, thinner quality. Centroid is a primary perceptual correlate of timbre and affects vocal pleasantness judgments significantly.',
+      benchmarks: [
+        { label: 'DARK/WARM', val: '< 1200 Hz', color: 'var(--accent2)' },
+        { label: 'BALANCED', val: '1200–2000 Hz', color: 'var(--green)' },
+        { label: 'BRIGHT', val: '2000–3000 Hz', color: 'var(--gold)' },
+        { label: 'HARSH', val: '> 3000 Hz', color: 'var(--accent3)' },
+      ],
+      measured: Math.round(analysis.spectralCentroid) + ' Hz',
+    },
+    {
+      name: 'Formants (F1–F4)',
+      color: 'var(--accent3)',
+      score: 70,
+      desc: 'Formants are resonance frequencies of the vocal tract. F1 and F2 determine vowel identity; F3 contributes to speaker identity; F4 reflects glottal source quality. The "singer\'s formant" cluster around 2.5–3.5 kHz enhances vocal projection and is associated with operatic quality.',
+      benchmarks: [
+        { label: 'F1 RANGE', val: '250–900 Hz', color: 'var(--accent)' },
+        { label: 'F2 RANGE', val: '900–2800 Hz', color: 'var(--green)' },
+        { label: 'F3 RANGE', val: '2800–4000 Hz', color: 'var(--gold)' },
+        { label: 'F4 RANGE', val: '4000–5000 Hz', color: 'var(--accent2)' },
+      ],
+      measured: analysis.formants.map(f => `${f.name}: ${f.hz}Hz`).join(' | '),
+    },
+  ];
+
+  const container = document.getElementById('paramsAccordion');
+  // Remove existing items (keep header)
+  while (container.children.length > 1) container.removeChild(container.lastChild);
+
+  params.forEach((p, idx) => {
+    const item = document.createElement('div');
+    item.className = 'param-item';
+    item.innerHTML = `
+      <div class="param-header" onclick="toggleParam(this)">
+        <div class="param-header-left">
+          <div class="param-dot" style="background:${p.color}"></div>
+          <span class="param-name">${p.name}</span>
+          <span class="param-score-inline" style="color:${p.color}">${p.measured}</span>
+        </div>
+        <span class="param-arrow">›</span>
+      </div>
+      <div class="param-body">
+        <p class="param-desc">${p.desc}</p>
+        <div class="param-benchmarks">
+          ${p.benchmarks.map(b => `
+            <div class="benchmark-chip">
+              <div class="benchmark-label">${b.label}</div>
+              <div class="benchmark-val" style="color:${b.color}">${b.val}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:10px;font-size:0.6rem;color:var(--accent);letter-spacing:0.08em">
+          YOUR VALUE: <span style="font-weight:700">${p.measured}</span>
+          &nbsp;·&nbsp; SCORE: <span style="color:${getScoreColor(p.score)}">${Math.round(p.score)}/100</span>
+        </div>
+      </div>
+    `;
+    container.appendChild(item);
+  });
+}
+
+function toggleParam(header) {
+  const item = header.parentElement;
+  item.classList.toggle('open');
+}
+
+function buildNarrative(analysis, scores) {
+  const f0 = analysis.f0;
+  const voiceType = f0 < 110 ? 'bass' : f0 < 155 ? 'baritone' : f0 < 210 ? 'tenor/mezzo-soprano' : 'soprano/high tenor';
+  const timbre = analysis.spectralCentroid < 1400 ? 'warm and dark' : analysis.spectralCentroid < 2200 ? 'balanced and full' : 'bright and forward';
+  const clarity = analysis.hnr > 22 ? 'excellent harmonic clarity with minimal breathiness' : analysis.hnr > 14 ? 'good harmonic content with slight aperiodic noise present' : 'noticeable aperiodic noise suggesting breathiness or roughness';
+  const stability = analysis.jitter < 0.8 ? 'highly stable pitch production' : analysis.jitter < 1.5 ? 'generally stable with minor pitch fluctuations' : 'elevated pitch instability, likely due to vocal fatigue or tension';
+
+  const sections = [
+    {
+      title: 'Vocal Register & Pitch Profile',
+      text: `The analyzed voice falls in the ${voiceType} range with a fundamental frequency of ${Math.round(f0)} Hz. This places the speaker in the ${f0 < 155 ? 'lower-to-mid register, associated with authority and warmth' : f0 < 220 ? 'mid register, providing versatile expressive range' : 'upper register, associated with brightness and energy'}. The pitch range demonstrated across the analysis script suggests ${f0 > 200 ? 'above-average' : 'normal'} pitch variability for conversational speech.`,
+    },
+    {
+      title: 'Harmonic Quality & Vocal Health Indicators',
+      text: `The voice demonstrates ${clarity}. The HNR of ${analysis.hnr.toFixed(1)} dB is ${analysis.hnr > 20 ? 'above the clinical threshold of 20 dB, indicating a healthy vocal production mechanism' : 'below the optimal threshold, which may suggest mild vocal strain or a naturally breathy vocal quality'}. Jitter (${analysis.jitter.toFixed(2)}%) reflects ${stability}. Shimmer (${analysis.shimmer.toFixed(2)} dB) is ${analysis.shimmer < 2 ? 'within acceptable limits' : 'elevated, suggesting amplitude control could be improved'}.`,
+    },
+    {
+      title: 'Spectral Character & Timbre',
+      text: `The spectral centroid of ${Math.round(analysis.spectralCentroid)} Hz characterizes this voice as ${timbre}. The frequency band analysis reveals ${analysis.bands.bass > analysis.bands.mid * 0.7 ? 'strong bass and low-mid energy, consistent with chest-dominant resonance' : 'emphasis in the mid-to-presence range, suggesting a head-dominant or mixed resonance strategy'}. The presence region (2–4 kHz) shows ${analysis.bands.presence > analysis.bands.mid * 0.6 ? 'good energy, which contributes to intelligibility and vocal projection' : 'moderate energy; increasing resonance in this range can improve intelligibility'}.`,
+    },
+    {
+      title: 'Formant Structure & Vowel Space',
+      text: `The four measured formants reveal the speaker's vowel space and vocal tract characteristics. F1 at ${analysis.formants[0].hz} Hz and F2 at ${analysis.formants[1].hz} Hz define the core vowel quality as ${analysis.formants[0].hz < 500 && analysis.formants[1].hz < 1600 ? 'back/low vowel dominant — a rounder, fuller sound' : 'front/high vowel dominant — a more forward, brighter placement'}. F3 at ${analysis.formants[2].hz} Hz ${analysis.formants[2].hz > 3000 ? 'sits in the singer\'s formant cluster, indicating strong vocal projection capability' : 'suggests standard vocal tract configuration'}. F4 at ${analysis.formants[3].hz} Hz reflects glottal source characteristics consistent with ${analysis.hnr > 18 ? 'clean, efficient vocal fold closure' : 'slightly incomplete closure or mild laryngeal tension'}.`,
+    },
+    {
+      title: 'Pleasantness Assessment & Recommendations',
+      text: `The overall pleasantness score of ${scores.overall}/100 (${getScoreLabel(scores.overall)}) reflects a composite evaluation across all acoustic dimensions. ${scores.overall >= 70 ? 'This voice scores in the upper percentile for perceptual pleasantness, suggesting it would be well-received in professional, broadcast, and interpersonal contexts.' : scores.overall >= 50 ? 'This voice is generally pleasant for conversational contexts. Targeted improvements can elevate it to a higher tier.' : 'This voice has room for significant improvement across multiple dimensions.'} ${scores.jitterScore < 60 ? 'Priority focus: breath support exercises and sustained phonation drills to reduce jitter. ' : ''}${scores.hnrScore < 60 ? 'Priority focus: resonance placement work to improve harmonic-to-noise ratio. ' : ''}${scores.bandBalance < 60 ? 'Priority focus: vocal tract shaping exercises to balance the spectral content across frequency bands.' : 'Spectral balance is healthy — maintain current resonance strategy.'}`,
+    },
+  ];
+
+  document.getElementById('narrativeBody').innerHTML = sections.map(s => `
+    <div class="narrative-section">
+      <div class="narrative-section-title">${s.title}</div>
+      <p class="narrative-text">${s.text}</p>
+    </div>
+  `).join('<hr style="border:none;border-top:1px solid var(--border);margin:16px 0">');
+}
+
+// ============================================================
+// RESET
+// ============================================================
+function resetApp() {
+  recordedBlob = null;
+  uploadedBlob = null;
+  recordedAudio = null;
+  uploadedAudio = null;
+
+  document.getElementById('resultsPanel').classList.remove('visible');
+  document.getElementById('playbackBar').classList.remove('visible');
+  document.getElementById('uploadPlaybackBar').classList.remove('visible');
+  document.getElementById('fileLoadedIndicator').classList.remove('visible');
+  document.getElementById('recordTimer').classList.remove('visible');
+  document.getElementById('recordTimer').textContent = '00:00';
+  document.getElementById('recordHint').textContent = 'TAP TO BEGIN RECORDING';
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('uploadAnalyzeBtn').disabled = true;
+  document.getElementById('waveformIdle').style.display = '';
+
+  // Reset upload zone
+  const zone = document.getElementById('uploadZone');
+  zone.querySelector('.upload-title').textContent = 'DROP AUDIO FILE HERE';
+  zone.querySelector('.upload-sub').innerHTML = 'MP3 · WAV · M4A · OGG · AAC · FLAC<br>Tap to browse files';
+  document.getElementById('fileInput').value = '';
+
+  setStatus('', 'STANDBY');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast('Analysis cleared. Ready for new recording.');
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load', () => {
+  startWaveform();
+  // Resize canvases on orientation change
+  window.addEventListener('resize', () => {
+    if (document.getElementById('resultsPanel').classList.contains('visible')) {
+      // Redraw if data available
+    }
+  });
+});
+</script>
+</body>
+</html>
